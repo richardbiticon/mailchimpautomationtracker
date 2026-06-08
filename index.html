@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MetPro · Mailchimp Automation Intelligence</title>
+<style>
+:root{
+  --bg:#0b1020; --bg2:#0f1530; --panel:#141b38; --panel2:#1a2347; --line:#26305c;
+  --ink:#e8ecff; --mut:#93a0c8; --mut2:#6b769e; --acc:#6366f1; --acc2:#22d3ee;
+  --good:#34d399; --warn:#fbbf24; --bad:#f87171; --grad1:#6366f1; --grad2:#22d3ee;
+  --shadow:0 10px 40px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:radial-gradient(1200px 600px at 80% -10%,#1a2350 0%,var(--bg) 55%);color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+/* Sidebar */
+.side{background:linear-gradient(180deg,#0e1430,#0b1020);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:22px;padding:0 6px}
+.brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--grad1),var(--grad2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;color:#fff;box-shadow:0 6px 18px -4px var(--acc)}
+.brand b{font-size:15px;letter-spacing:.2px;display:block}
+.brand span{font-size:11px;color:var(--mut2);letter-spacing:.5px;text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{display:flex;align-items:center;gap:11px;background:transparent;border:0;color:var(--mut);padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:500;text-align:left;transition:.15s;width:100%}
+.nav button:hover{background:var(--panel);color:var(--ink)}
+.nav button.on{background:linear-gradient(90deg,rgba(99,102,241,.22),rgba(34,211,238,.06));color:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.nav .ic{width:18px;text-align:center;font-size:15px}
+.side .foot{margin-top:auto;font-size:11px;color:var(--mut2);padding:10px 8px;border-top:1px solid var(--line)}
+/* Main */
+.main{padding:26px 30px 60px;max-width:1500px;width:100%}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+.head h1{font-size:23px;margin:0 0 4px;font-weight:700;letter-spacing:-.3px}
+.head p{margin:0;color:var(--mut);font-size:13px}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{background:transparent;border:0;color:var(--mut);padding:7px 13px;border-radius:7px;cursor:pointer;font-size:12.5px;font-weight:600;transition:.15s}
+.seg button.on{background:linear-gradient(135deg,var(--grad1),var(--grad2));color:#fff;box-shadow:0 4px 12px -4px var(--acc)}
+select.sel{background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:9px 12px;border-radius:10px;font-size:13px;cursor:pointer;font-weight:500}
+/* Cards */
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(6,1fr)}
+.card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:17px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi .lab{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;font-weight:600;display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:27px;font-weight:750;margin:7px 0 3px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:12px;color:var(--mut2)}
+.delta{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:20px}
+.delta.up{color:var(--good);background:rgba(52,211,153,.12)}
+.delta.dn{color:var(--bad);background:rgba(248,113,113,.12)}
+.delta.flat{color:var(--mut);background:rgba(147,160,200,.1)}
+.kpi .spark{position:absolute;right:0;bottom:0;opacity:.5}
+.row{display:grid;gap:16px;margin-top:16px}
+.r-2{grid-template-columns:1.55fr 1fr}
+.r-2b{grid-template-columns:1fr 1fr}
+.r-3{grid-template-columns:repeat(3,1fr)}
+.panel-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.panel-h h3{margin:0;font-size:15px;font-weight:650}
+.panel-h .hint{font-size:11.5px;color:var(--mut2)}
+.chip{font-size:11px;color:var(--mut);background:var(--panel2);border:1px solid var(--line);padding:3px 9px;border-radius:20px;font-weight:600}
+.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mut)}
+.legend .li{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;opacity:1;transition:.15s}
+.legend .li.off{opacity:.35}
+.legend .dot{width:10px;height:10px;border-radius:3px}
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;color:var(--mut);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+th:first-child,td:first-child{text-align:left}
+th:hover{color:var(--ink)}
+th.sorted{color:var(--acc2)}
+td{padding:10px;border-bottom:1px solid rgba(38,48,92,.5);font-variant-numeric:tabular-nums}
+tr.clk{cursor:pointer;transition:.12s}
+tr.clk:hover td{background:rgba(99,102,241,.07)}
+.flowname{display:flex;align-items:center;gap:9px;font-weight:600}
+.fdot{width:10px;height:10px;border-radius:3px;flex:none}
+.badge{font-size:10.5px;padding:2px 7px;border-radius:6px;font-weight:700;letter-spacing:.3px}
+.grade{font-weight:800;font-size:13px;padding:3px 9px;border-radius:8px;display:inline-block;min-width:30px;text-align:center}
+.mini-bar{height:6px;border-radius:4px;background:var(--panel2);overflow:hidden;min-width:54px}
+.mini-bar > i{display:block;height:100%;border-radius:4px}
+.scorewrap{display:flex;align-items:center;gap:9px;justify-content:flex-end}
+/* Insight / gap cards */
+.insight{display:flex;gap:13px;padding:14px 15px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel),var(--bg2));margin-bottom:11px}
+.insight .ico{width:34px;height:34px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:17px}
+.insight h4{margin:0 0 3px;font-size:13.5px}
+.insight p{margin:0;color:var(--mut);font-size:12.5px}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:5px;margin-bottom:6px}
+.tag.crit{background:rgba(248,113,113,.15);color:var(--bad)}
+.tag.warn{background:rgba(251,191,36,.15);color:var(--warn)}
+.tag.good{background:rgba(52,211,153,.15);color:var(--good)}
+.tag.info{background:rgba(34,211,238,.13);color:var(--acc2)}
+/* Heatmap */
+.hm-cell{stroke:var(--bg);stroke-width:3;rx:5;cursor:pointer;transition:.1s}
+.hm-cell:hover{stroke:#fff;stroke-width:1.5}
+/* Tooltip */
+#tip{position:fixed;pointer-events:none;z-index:99;background:#070b18;border:1px solid var(--acc);border-radius:10px;padding:9px 12px;font-size:12px;box-shadow:0 12px 30px -8px #000;opacity:0;transition:opacity .12s;max-width:280px}
+#tip .tt{font-weight:700;margin-bottom:4px;font-size:12.5px}
+#tip .tr{display:flex;justify-content:space-between;gap:18px;color:var(--mut)}
+#tip .tr b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* svg */
+svg{display:block;overflow:visible}
+.gl{stroke:var(--line);stroke-width:1;stroke-dasharray:3 5}
+.axt{fill:var(--mut2);font-size:11px}
+.dotpt{cursor:pointer;transition:.1s}
+.dotpt:hover{r:6}
+/* drawer */
+.drawer-bg{position:fixed;inset:0;background:rgba(4,7,16,.6);backdrop-filter:blur(3px);z-index:50;opacity:0;pointer-events:none;transition:.2s}
+.drawer-bg.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:560px;max-width:94vw;background:linear-gradient(180deg,#101736,#0b1020);border-left:1px solid var(--line);z-index:51;transform:translateX(100%);transition:.28s cubic-bezier(.4,0,.2,1);overflow-y:auto;padding:24px 26px;box-shadow:-20px 0 60px -20px #000}
+.drawer.on{transform:translateX(0)}
+.drawer .x{position:absolute;top:18px;right:20px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:16px}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.statgrid .s{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+.statgrid .s .l{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.statgrid .s .v{font-size:19px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.note{font-size:12.5px;color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:9px;padding:10px 12px;margin:8px 0}
+.gaugewrap{display:flex;align-items:center;gap:18px;margin:6px 0 4px}
+.bigscore{font-size:46px;font-weight:800;letter-spacing:-1px;line-height:1}
+.hide{display:none!important}
+.muted{color:var(--mut2)}
+.flowpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.flowpick .fp{font-size:11.5px;border:1px solid var(--line);background:var(--panel);color:var(--mut);padding:5px 10px;border-radius:20px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.12s}
+.flowpick .fp.on{color:#fff;border-color:transparent}
+.bars-h{display:flex;flex-direction:column;gap:9px;margin-top:6px}
+.barrow{display:grid;grid-template-columns:130px 1fr 52px;align-items:center;gap:10px;font-size:12.5px}
+.barrow .bt{height:18px;border-radius:5px;min-width:2px;transition:width .5s}
+.footnote{font-size:11.5px;color:var(--mut2);margin-top:18px;line-height:1.6}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.r-2,.r-2b{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.nav{flex-direction:row;flex-wrap:wrap}.side .foot{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">M</div>
+      <div><b>MetPro</b><span>Automation Intel</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-v="overview" class="on"><span class="ic">◷</span> Overview</button>
+      <button data-v="trends"><span class="ic">📈</span> Trends</button>
+      <button data-v="flows"><span class="ic">⚡</span> Flow Scores</button>
+      <button data-v="gaps"><span class="ic">🔍</span> Gap Analysis</button>
+      <button data-v="daily"><span class="ic">🗓</span> Daily Pulse</button>
+      <button data-v="data"><span class="ic">▦</span> Data Explorer</button>
+    </nav>
+    <div class="foot">
+      Source: Mailchimp Automation Tracker<br>
+      7 periods · Apr 22 – Jun 6, 2026<br>
+      <span id="genstamp"></span>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+<div id="tip"></div>
+<div class="drawer-bg" id="drawerbg"></div>
+<div class="drawer" id="drawer"></div>
+
+<script src="data.js"></script>
+<script>
+/* ============================ MODEL ============================ */
+const D = window.DATA;
+const PERIODS = D.periods;
+const PK = PERIODS.map(p=>p.key);
+const FLOWS = D.flowOrder;
+const FM = D.flowMeta;
+const fmt = (n,d=0)=> n==null||isNaN(n)?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const pct = (n,d=1)=> n==null||isNaN(n)?'—':(n*100).toFixed(d)+'%';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+// index: flowPeriod[pk][flow]
+const FP = {};
+PK.forEach(pk=>FP[pk]={});
+D.flowPeriod.forEach(r=>{ FP[r.pk][r.flow]=r; });
+
+function periodTotals(pk){
+  const t={sent:0,opens:0,clicks:0,newSubs:0,completed:0,bounced:0};
+  FLOWS.forEach(f=>{const r=FP[pk][f]; if(r){t.sent+=r.sent;t.opens+=r.opens;t.clicks+=r.clicks;t.newSubs+=r.newSubs;t.completed+=r.completed;t.bounced+=r.bounced;}});
+  const days = PERIODS.find(p=>p.key===pk).days;
+  return {...t, days, openRate:t.opens/t.sent, ctr:t.clicks/t.sent, ctor:t.clicks/t.opens,
+    bounceRate:t.bounced/t.sent, complRate:t.completed/t.sent, sentDay:t.sent/days, subsDay:t.newSubs/days};
+}
+const PT = {}; PK.forEach(pk=>PT[pk]=periodTotals(pk));
+
+// derived metric for a flow row
+function der(r){
+  if(!r) return null;
+  return {...r, openRate:r.sent?r.opens/r.sent:0, ctr:r.sent?r.clicks/r.sent:0,
+    ctor:r.opens?r.clicks/r.opens:0, bounceRate:r.sent?r.bounced/r.sent:0,
+    complRate:r.sent?r.completed/r.sent:0};
+}
+
+/* Health score: 0-100 composite. Caps open-tail >100%. */
+function healthScore(r){
+  if(!r || r.sent===0) return {score:null, grade:'—', conf:'none'};
+  const or = clamp(r.opens/r.sent,0,1);          // engagement, cap 100%
+  const ctr = clamp(r.clicks/r.sent,0,0.10)/0.10;// click target ~10% = full
+  const compl = clamp(r.completed/r.sent,0,0.40)/0.40; // completion target 40%
+  const bounce = r.bounced/r.sent;
+  const deliv = clamp(1 - bounce/0.03, 0, 1);    // 3% bounce = 0 pts
+  const eng = or;                                 // 0..1
+  // weights
+  const score = Math.round( eng*34 + ctr*26 + compl*22 + deliv*18 );
+  const conf = r.sent>=100?'high':r.sent>=30?'med':'low';
+  return {score, grade:gradeOf(score), conf, parts:{eng,ctr,compl,deliv}};
+}
+function gradeOf(s){ if(s==null)return'—'; if(s>=85)return'A'; if(s>=75)return'B'; if(s>=62)return'C'; if(s>=48)return'D'; return'F';}
+function gradeColor(g){return {A:'#34d399',B:'#a3e635',C:'#fbbf24',D:'#fb923c',F:'#f87171','—':'#6b769e'}[g];}
+function scoreColor(s){ if(s==null)return'#6b769e'; if(s>=75)return'#34d399'; if(s>=62)return'#fbbf24'; if(s>=48)return'#fb923c'; return'#f87171';}
+
+// flow aggregate across all periods (for overall score)
+function flowAgg(flow){
+  const t={sent:0,opens:0,clicks:0,newSubs:0,completed:0,bounced:0};
+  let periodsActive=0;
+  PK.forEach(pk=>{const r=FP[pk][flow]; if(r){t.sent+=r.sent;t.opens+=r.opens;t.clicks+=r.clicks;t.newSubs+=r.newSubs;t.completed+=r.completed;t.bounced+=r.bounced; if(r.sent>0)periodsActive++;}});
+  return der({flow, ...t, periodsActive});
+}
+
+/* month rollup */
+const MONTHS=[...new Set(PERIODS.map(p=>p.month))];
+function monthTotals(m){
+  const pks=PERIODS.filter(p=>p.month===m).map(p=>p.key);
+  const t={sent:0,opens:0,clicks:0,newSubs:0,completed:0,bounced:0,days:0};
+  pks.forEach(pk=>{const x=PT[pk];t.sent+=x.sent;t.opens+=x.opens;t.clicks+=x.clicks;t.newSubs+=x.newSubs;t.completed+=x.completed;t.bounced+=x.bounced;t.days+=x.days;});
+  return {...t, openRate:t.opens/t.sent,ctr:t.clicks/t.sent,bounceRate:t.bounced/t.sent,complRate:t.completed/t.sent,sentDay:t.sent/t.days,subsDay:t.newSubs/t.days};
+}
+const monthLabel={'2026-04':'April','2026-05':'May','2026-06':'June'};
+
+/* daily rollups */
+const DAYS=[...new Set(D.daily.map(r=>r.date))];
+function dayTotals(date){
+  const rows=D.daily.filter(r=>r.date===date);
+  const t={sent:0,opens:0,clicks:0,newSubs:0,completed:0,bounced:0};
+  rows.forEach(r=>{t.sent+=r.sent;t.opens+=r.opens;t.clicks+=r.clicks;t.newSubs+=r.newSubs;t.completed+=r.completed;t.bounced+=r.bounced;});
+  return {date, day:rows[0]?.day||date, ...t, openRate:t.sent?t.opens/t.sent:0, ctr:t.sent?t.clicks/t.sent:0, bounceRate:t.sent?t.bounced/t.sent:0};
+}
+
+/* ============================ TOOLTIP ============================ */
+const tip=document.getElementById('tip');
+function showTip(html,x,y){tip.innerHTML=html;tip.style.opacity=1;moveTip(x,y);}
+function moveTip(x,y){const w=tip.offsetWidth,h=tip.offsetHeight;let nx=x+14,ny=y+14;if(nx+w>innerWidth)nx=x-w-14;if(ny+h>innerHeight)ny=y-h-14;tip.style.left=nx+'px';tip.style.top=ny+'px';}
+function hideTip(){tip.style.opacity=0;}
+
+/* ============================ CHARTS (SVG) ============================ */
+const NS='http://www.w3.org/2000/svg';
+function el(t,a={}){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+
+// Multi-series line chart
+function lineChart(opts){
+  // opts: {labels[], series:[{name,color,data[]}], w,h, yfmt, ttfmt, area}
+  const w=opts.w||760, h=opts.h||300, pad={l:46,r:18,t:16,b:34};
+  const iw=w-pad.l-pad.r, ih=h-pad.t-pad.b;
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,width:'100%',height:h});
+  const all=opts.series.flatMap(s=>s.data).filter(v=>v!=null&&!isNaN(v));
+  let max=Math.max(...all,0), min=Math.min(...all,0);
+  if(opts.fromZero!==false) min=Math.min(0,min);
+  if(max===min)max=min+1;
+  const pr=max-min; max+=pr*0.08;
+  const X=i=>pad.l + (opts.labels.length<2?iw/2:iw*i/(opts.labels.length-1));
+  const Y=v=>pad.t + ih*(1-(v-min)/(max-min));
+  // gridlines + y labels
+  const ticks=4;
+  for(let i=0;i<=ticks;i++){const v=min+(max-min)*i/ticks;const y=Y(v);
+    svg.appendChild(el('line',{x1:pad.l,x2:w-pad.r,y1:y,y2:y,class:'gl'}));
+    const tl=el('text',{x:pad.l-8,y:y+4,class:'axt','text-anchor':'end'});tl.textContent=(opts.yfmt||fmt)(v);svg.appendChild(tl);}
+  // x labels
+  opts.labels.forEach((lb,i)=>{const tx=el('text',{x:X(i),y:h-12,class:'axt','text-anchor':'middle'});tx.textContent=lb;svg.appendChild(tx);});
+  // series
+  opts.series.forEach(s=>{
+    if(s.hidden)return;
+    const pts=s.data.map((v,i)=>v==null||isNaN(v)?null:[X(i),Y(v)]);
+    const segs=[];let cur=[];pts.forEach(p=>{if(p)cur.push(p);else{if(cur.length)segs.push(cur);cur=[];}});if(cur.length)segs.push(cur);
+    if(opts.area && segs.length){const g=segs[0];let d=`M ${g[0][0]} ${Y(min<0?0:min)} `+g.map(p=>`L ${p[0]} ${p[1]}`).join(' ')+` L ${g[g.length-1][0]} ${Y(min<0?0:min)} Z`;
+      const grad='grad'+Math.abs(hashStr(s.name));ensureGrad(svg,grad,s.color);svg.appendChild(el('path',{d,fill:`url(#${grad})`,opacity:.5}));}
+    segs.forEach(seg=>{const d='M '+seg.map(p=>`${p[0]} ${p[1]}`).join(' L ');svg.appendChild(el('path',{d,fill:'none',stroke:s.color,'stroke-width':opts.area?2.5:2.2,'stroke-linecap':'round','stroke-linejoin':'round'}));});
+    s.data.forEach((v,i)=>{if(v==null||isNaN(v))return;const c=el('circle',{cx:X(i),cy:Y(v),r:opts.area?3.5:3.2,fill:opts.bg||'#0b1020',stroke:s.color,'stroke-width':2,class:'dotpt'});
+      c.addEventListener('mousemove',e=>showTip(`<div class="tt">${opts.labels[i]}</div><div class="tr"><span style="color:${s.color}">●</span> ${s.name}<b>${(opts.ttfmt||opts.yfmt||fmt)(v)}</b></div>`,e.clientX,e.clientY));
+      c.addEventListener('mouseleave',hideTip);svg.appendChild(c);});
+  });
+  return svg;
+}
+function ensureGrad(svg,id,color){let defs=svg.querySelector('defs');if(!defs){defs=el('defs');svg.appendChild(defs);}
+  const lg=el('linearGradient',{id,x1:0,y1:0,x2:0,y2:1});lg.appendChild(el('stop',{offset:'0%','stop-color':color,'stop-opacity':.45}));lg.appendChild(el('stop',{offset:'100%','stop-color':color,'stop-opacity':0}));defs.appendChild(lg);}
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++)h=(h<<5)-h+s.charCodeAt(i)|0;return h;}
+
+// Grouped/stacked bar
+function barChart(opts){
+  const w=opts.w||760,h=opts.h||300,pad={l:46,r:16,t:14,b:38};
+  const iw=w-pad.l-pad.r,ih=h-pad.t-pad.b;
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,width:'100%',height:h});
+  const stacks=opts.labels.map((_,i)=>opts.series.reduce((a,s)=>a+(s.data[i]||0),0));
+  let max=Math.max(...stacks,...(opts.stacked?[]:opts.series.flatMap(s=>s.data)),1);max*=1.1;
+  const Y=v=>pad.t+ih*(1-v/max);
+  const ticks=4;for(let i=0;i<=ticks;i++){const v=max*i/ticks,y=Y(v);svg.appendChild(el('line',{x1:pad.l,x2:w-pad.r,y1:y,y2:y,class:'gl'}));const tl=el('text',{x:pad.l-8,y:y+4,class:'axt','text-anchor':'end'});tl.textContent=(opts.yfmt||fmt)(v);svg.appendChild(tl);}
+  const bw=iw/opts.labels.length;
+  opts.labels.forEach((lb,i)=>{
+    const x0=pad.l+bw*i;const tx=el('text',{x:x0+bw/2,y:h-14,class:'axt','text-anchor':'middle'});tx.textContent=lb;svg.appendChild(tx);
+    if(opts.stacked){let acc=0;opts.series.forEach(s=>{const v=s.data[i]||0;if(v<=0)return;const y=Y(acc+v),hh=Y(acc)-Y(acc+v);const rc=el('rect',{x:x0+bw*0.16,y,width:bw*0.68,height:Math.max(hh,0),fill:s.color,rx:3});
+      rc.addEventListener('mousemove',e=>showTip(`<div class="tt">${lb}</div><div class="tr"><span style="color:${s.color}">●</span>${s.name}<b>${(opts.ttfmt||opts.yfmt||fmt)(v)}</b></div>`,e.clientX,e.clientY));rc.addEventListener('mouseleave',hideTip);svg.appendChild(rc);acc+=v;});}
+    else{const gw=bw*0.7/opts.series.length;opts.series.forEach((s,si)=>{const v=s.data[i]||0;const x=x0+bw*0.15+gw*si;const rc=el('rect',{x,y:Y(v),width:gw*0.86,height:ih-(Y(v)-pad.t),fill:s.color,rx:3});
+      rc.addEventListener('mousemove',e=>showTip(`<div class="tt">${lb}</div><div class="tr"><span style="color:${s.color}">●</span>${s.name}<b>${(opts.ttfmt||opts.yfmt||fmt)(v)}</b></div>`,e.clientX,e.clientY));rc.addEventListener('mouseleave',hideTip);svg.appendChild(rc);});}
+  });
+  return svg;
+}
+
+// sparkline
+function spark(data,color,w=90,h=34){
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,width:w,height:h});
+  const vals=data.filter(v=>v!=null&&!isNaN(v));if(!vals.length)return svg;
+  let max=Math.max(...vals),min=Math.min(...vals);if(max===min)max=min+1;
+  const X=i=>4+(w-8)*i/(data.length-1||1),Y=v=>4+(h-8)*(1-(v-min)/(max-min));
+  const pts=data.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+  const d=`M ${pts[0][0]} ${Y(min)} `+pts.map(p=>`L ${p[0]} ${p[1]}`).join(' ')+` L ${pts[pts.length-1][0]} ${Y(min)} Z`;
+  const g='sp'+Math.abs(hashStr(color+data.join()));ensureGrad(svg,g,color);
+  svg.appendChild(el('path',{d,fill:`url(#${g})`}));
+  svg.appendChild(el('path',{d:'M '+pts.map(p=>p.join(' ')).join(' L '),fill:'none',stroke:color,'stroke-width':1.8,'stroke-linecap':'round'}));
+  const last=pts[pts.length-1];svg.appendChild(el('circle',{cx:last[0],cy:last[1],r:2.6,fill:color}));
+  return svg;
+}
+// radial gauge
+function gauge(score,size=120){
+  const svg=el('svg',{viewBox:`0 0 ${size} ${size}`,width:size,height:size});
+  const cx=size/2,cy=size/2,r=size/2-10;const col=scoreColor(score);
+  svg.appendChild(el('circle',{cx,cy,r,fill:'none',stroke:'#26305c','stroke-width':10}));
+  const frac=(score==null?0:score)/100;const c=2*Math.PI*r;
+  const arc=el('circle',{cx,cy,r,fill:'none',stroke:col,'stroke-width':10,'stroke-linecap':'round','stroke-dasharray':`${c*frac} ${c}`,transform:`rotate(-90 ${cx} ${cy})`});
+  svg.appendChild(arc);
+  const t=el('text',{x:cx,y:cy+2,'text-anchor':'middle','font-size':size*0.3,'font-weight':800,fill:col});t.textContent=score==null?'—':score;svg.appendChild(t);
+  const s=el('text',{x:cx,y:cy+size*0.2,'text-anchor':'middle','font-size':11,fill:'#93a0c8'});s.textContent='HEALTH';svg.appendChild(s);
+  return svg;
+}
+
+/* ============================ STATE ============================ */
+let view='overview';
+let gran='week'; // day | week | month
+let hiddenFlows=new Set();
+document.getElementById('genstamp').textContent='Generated '+D.generated;
+
+/* ============================ HELPERS for granularity ============================ */
+function axisFor(g){
+  if(g==='month') return {keys:MONTHS, labels:MONTHS.map(m=>monthLabel[m]), tot:m=>monthTotals(m)};
+  if(g==='day') return {keys:DAYS, labels:DAYS.map(d=>d.slice(5)), tot:d=>dayTotals(d)};
+  return {keys:PK, labels:PERIODS.map(p=>p.label), tot:pk=>PT[pk]};
+}
+function deltaEl(cur,prev,inv=false,asPct=false){
+  if(prev==null||cur==null||isNaN(prev)||isNaN(cur)||prev===0) return `<span class="delta flat">·</span>`;
+  const ch=(cur-prev)/Math.abs(prev); const up=ch>=0; const good=inv?!up:up;
+  const cls=Math.abs(ch)<0.005?'flat':(good?'up':'dn');
+  const arrow=Math.abs(ch)<0.005?'·':(up?'▲':'▼');
+  return `<span class="delta ${cls}">${arrow} ${Math.abs(ch*100).toFixed(ch>1?0:1)}%</span>`;
+}
+
+/* ============================ VIEWS ============================ */
+const main=document.getElementById('main');
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  if(view==='overview')renderOverview();
+  else if(view==='trends')renderTrends();
+  else if(view==='flows')renderFlows();
+  else if(view==='gaps')renderGaps();
+  else if(view==='daily')renderDaily();
+  else if(view==='data')renderData();
+}
+
+/* ---- OVERVIEW ---- */
+function renderOverview(){
+  const ax=axisFor(gran); const cur=ax.tot(ax.keys[ax.keys.length-1]); const prev=ax.keys.length>1?ax.tot(ax.keys[ax.keys.length-2]):null;
+  const grainName={day:'day',week:'period',month:'month'}[gran];
+  const sentSeries=ax.keys.map(k=>ax.tot(k).sentDay);
+  const orSeries=ax.keys.map(k=>ax.tot(k).openRate);
+  const subSeries=ax.keys.map(k=>ax.tot(k).subsDay);
+  const ctrSeries=ax.keys.map(k=>ax.tot(k).ctr);
+  const brSeries=ax.keys.map(k=>ax.tot(k).bounceRate);
+  const compSeries=ax.keys.map(k=>ax.tot(k).complRate);
+  // portfolio score = avg of active flow scores weighted by sent in latest period (week granularity reference)
+  const lastPk=PK[PK.length-1];
+  let ws=0,wt=0;FLOWS.forEach(f=>{const r=der(FP[lastPk][f]);const hs=healthScore(r);if(hs.score!=null){ws+=hs.score*r.sent;wt+=r.sent;}});
+  const portScore=wt?Math.round(ws/wt):null;
+
+  const kpi=(lab,val,sub,sObj,inv)=>`<div class="card kpi">
+    <div class="lab">${lab}</div><div class="val">${val}</div>
+    <div class="sub">${deltaEl(sObj.cur,sObj.prev,inv)} vs prev ${grainName} · ${sub}</div></div>`;
+
+  main.innerHTML=`
+  <div class="head">
+    <div><h1>Portfolio Overview</h1><p>All automation flows · normalized to per-day so unequal period lengths compare fairly.</p></div>
+    <div class="controls">${granSeg()}</div>
+  </div>
+  <div class="grid kpis">
+    ${kpi('Sent / day', fmt(cur.sentDay), fmt(cur.sent)+' total', {cur:cur.sentDay,prev:prev?.sentDay})}
+    ${kpi('Open rate', pct(cur.openRate), fmt(cur.opens)+' opens', {cur:cur.openRate,prev:prev?.openRate})}
+    ${kpi('Click rate', pct(cur.ctr,2), fmt(cur.clicks)+' clicks', {cur:cur.ctr,prev:prev?.ctr})}
+    ${kpi('New subs / day', fmt(cur.subsDay,1), fmt(cur.newSubs)+' new subs', {cur:cur.subsDay,prev:prev?.subsDay})}
+    ${kpi('Completions', fmt(cur.completed), pct(cur.complRate,1)+' of sends', {cur:cur.complRate,prev:prev?.complRate})}
+    ${kpi('Bounce rate', pct(cur.bounceRate,2), fmt(cur.bounced)+' bounced', {cur:cur.bounceRate,prev:prev?.bounceRate}, true)}
+  </div>
+  <div class="row r-2">
+    <div class="card">
+      <div class="panel-h"><h3>Volume vs Engagement</h3><span class="chip" id="ovToggle">Sent/day · Open rate</span></div>
+      <div id="ovMain"></div>
+      <div class="legend"><span class="li"><span class="dot" style="background:#6366f1"></span>Sent / day</span><span class="li"><span class="dot" style="background:#22d3ee"></span>Open rate</span></div>
+    </div>
+    <div class="card">
+      <div class="panel-h"><h3>Portfolio Health</h3><span class="chip">latest period</span></div>
+      <div class="gaugewrap"><div id="ovGauge"></div>
+        <div><div style="font-size:12px;color:var(--mut)">Weighted health score across all active flows (by send volume). Grade <b style="color:${scoreColor(portScore)}">${gradeOf(portScore)}</b>.</div>
+        <div id="ovTopflows" style="margin-top:12px"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="row r-3">
+    <div class="card"><div class="panel-h"><h3>New subs / day</h3></div><div id="ovSubs"></div></div>
+    <div class="card"><div class="panel-h"><h3>Click rate</h3></div><div id="ovCtr"></div></div>
+    <div class="card"><div class="panel-h"><h3>Bounce rate</h3><span class="chip">lower = better</span></div><div id="ovBr"></div></div>
+  </div>
+  <div class="row r-2b">
+    <div class="card"><div class="panel-h"><h3>Send mix by flow</h3><span class="hint">share of volume, latest period</span></div><div id="ovMix"></div></div>
+    <div class="card"><div class="panel-h"><h3>Auto-generated read</h3></div><div id="ovInsights"></div></div>
+  </div>
+  `;
+  document.getElementById('ovMain').appendChild(lineChart({labels:ax.labels,fromZero:true,
+    series:[{name:'Sent / day',color:'#6366f1',data:sentSeries}], area:true, yfmt:v=>fmt(v), h:280}));
+  // overlay open rate on secondary — simpler: separate small handled below; we add a second normalized line
+  // Add open-rate line scaled into same chart via second svg overlay is complex; instead show both via dual mini under
+  const ovMain=document.getElementById('ovMain');
+  ovMain.appendChild(lineChart({labels:ax.labels,series:[{name:'Open rate',color:'#22d3ee',data:orSeries}],yfmt:v=>pct(v,0),h:120,fromZero:true}));
+  document.getElementById('ovGauge').appendChild(gauge(portScore,130));
+  document.getElementById('ovSubs').appendChild(lineChart({labels:ax.labels,series:[{name:'New subs / day',color:'#34d399',data:subSeries}],area:true,yfmt:v=>fmt(v,0),h:170}));
+  document.getElementById('ovCtr').appendChild(lineChart({labels:ax.labels,series:[{name:'Click rate',color:'#a855f7',data:ctrSeries}],area:true,yfmt:v=>pct(v,1),h:170}));
+  document.getElementById('ovBr').appendChild(lineChart({labels:ax.labels,series:[{name:'Bounce rate',color:'#f87171',data:brSeries}],area:true,yfmt:v=>pct(v,1),h:170}));
+  // top flows mini
+  const ranked=FLOWS.map(f=>({f,hs:healthScore(der(FP[lastPk][f])),r:der(FP[lastPk][f])})).filter(x=>x.hs.score!=null).sort((a,b)=>b.hs.score-a.hs.score);
+  document.getElementById('ovTopflows').innerHTML=ranked.slice(0,3).map(x=>`<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:5px"><span class="fdot" style="background:${FM[x.f].color}"></span>${x.f}<b style="margin-left:auto;color:${scoreColor(x.hs.score)}">${x.hs.score}</b></div>`).join('');
+  // mix donut as horizontal bars
+  const mix=FLOWS.map(f=>({f,sent:FP[lastPk][f]?.sent||0})).filter(x=>x.sent>0).sort((a,b)=>b.sent-a.sent);
+  const tot=mix.reduce((a,x)=>a+x.sent,0);
+  document.getElementById('ovMix').innerHTML='<div class="bars-h">'+mix.map(x=>`<div class="barrow"><div class="flowname"><span class="fdot" style="background:${FM[x.f].color}"></span>${x.f}</div><div class="mini-bar"><i style="width:${(x.sent/tot*100).toFixed(1)}%;background:${FM[x.f].color}"></i></div><div style="text-align:right">${pct(x.sent/tot,1)}</div></div>`).join('')+'</div>';
+  document.getElementById('ovInsights').innerHTML=overviewInsights(lastPk);
+}
+function overviewInsights(lastPk){
+  const ins=insights();
+  return ins.slice(0,4).map(i=>`<div class="insight"><div class="ico" style="background:${i.bg}">${i.icon}</div><div><div class="tag ${i.tagcls}">${i.tag}</div><h4>${i.title}</h4><p>${i.body}</p></div></div>`).join('');
+}
+
+/* ---- TRENDS ---- */
+let trendMetric='openRate';
+const METRICS={
+  sent:{lab:'Sent',f:r=>r.sent,fmt:v=>fmt(v),agg:'sum'},
+  sentDay:{lab:'Sent / day',f:(r,days)=>r.sent/days,fmt:v=>fmt(v,1),perday:true},
+  openRate:{lab:'Open rate',f:r=>r.sent?r.opens/r.sent:null,fmt:v=>pct(v,1)},
+  ctr:{lab:'Click rate',f:r=>r.sent?r.clicks/r.sent:null,fmt:v=>pct(v,2)},
+  ctor:{lab:'Click-to-open',f:r=>r.opens?r.clicks/r.opens:null,fmt:v=>pct(v,1)},
+  newSubs:{lab:'New subs',f:r=>r.newSubs,fmt:v=>fmt(v)},
+  completed:{lab:'Completions',f:r=>r.completed,fmt:v=>fmt(v)},
+  bounceRate:{lab:'Bounce rate',f:r=>r.sent?r.bounced/r.sent:null,fmt:v=>pct(v,2)},
+};
+function renderTrends(){
+  const ax=gran==='day'?axisForDailyFlow():axisFor(gran);
+  const m=METRICS[trendMetric];
+  main.innerHTML=`
+  <div class="head"><div><h1>Trend Explorer</h1><p>Per-flow trajectories across ${gran==='month'?'months':gran==='day'?'days (June)':'periods'}. Click legend to isolate flows.</p></div>
+  <div class="controls">${granSeg()}
+    <select class="sel" id="metricSel">${Object.entries(METRICS).map(([k,v])=>`<option value="${k}" ${k===trendMetric?'selected':''}>${v.lab}</option>`).join('')}</select>
+  </div></div>
+  <div class="card"><div class="panel-h"><h3>${m.lab} by flow</h3><span class="hint">${gran==='day'?'June 1–6 daily':gran==='month'?'monthly rollup':'period-over-period'}</span></div>
+    <div id="trMain"></div>
+    <div class="legend" id="trLegend"></div>
+  </div>
+  <div class="row r-2b">
+    <div class="card"><div class="panel-h"><h3>Total ${m.lab}</h3><span class="hint">portfolio aggregate</span></div><div id="trTotal"></div></div>
+    <div class="card"><div class="panel-h"><h3>Biggest movers</h3><span class="hint">latest vs previous ${gran==='month'?'month':gran==='day'?'day':'period'}</span></div><div id="trMovers"></div></div>
+  </div>`;
+  drawTrend();
+  document.getElementById('metricSel').onchange=e=>{trendMetric=e.target.value;renderTrends();};
+}
+function axisForDailyFlow(){
+  // per-flow daily series
+  return {keys:DAYS, labels:DAYS.map(d=>d.slice(5)),
+    val:(flow,date,m)=>{const r=D.daily.find(x=>x.date===date&&x.flow===flow);if(!r)return null;return m.perday?m.f(r,1):m.f(r);},
+    tot:date=>dayTotals(date)};
+}
+function drawTrend(){
+  const m=METRICS[trendMetric];
+  let labels, series, totalSeries;
+  if(gran==='day'){
+    labels=DAYS.map(d=>d.slice(5));
+    series=FLOWS.map(f=>({name:f,color:FM[f].color,hidden:hiddenFlows.has(f),
+      data:DAYS.map(d=>{const r=D.daily.find(x=>x.date===d&&x.flow===f);if(!r)return null;return m.perday?m.f(r,1):(m.f.length>1?m.f(r,1):m.f(r));})}));
+    totalSeries=DAYS.map(d=>{const t=dayTotals(d);return aggMetric(m,t,1);});
+  } else if(gran==='month'){
+    labels=MONTHS.map(mm=>monthLabel[mm]);
+    series=FLOWS.map(f=>({name:f,color:FM[f].color,hidden:hiddenFlows.has(f),
+      data:MONTHS.map(mm=>{const pks=PERIODS.filter(p=>p.month===mm).map(p=>p.key);const agg=aggFlowOver(f,pks);if(!agg||agg.sent===0&&m.f.length<2&&trendMetric!=='sent')return agg&&agg.sent===0?null:applyM(m,agg);return applyM(m,agg,sumDays(pks));})}));
+    totalSeries=MONTHS.map(mm=>{const t=monthTotals(mm);return aggMetric(m,t,t.days);});
+  } else {
+    labels=PERIODS.map(p=>p.label);
+    series=FLOWS.map(f=>({name:f,color:FM[f].color,hidden:hiddenFlows.has(f),
+      data:PK.map(pk=>{const r=FP[pk][f];const days=PERIODS.find(p=>p.key===pk).days;if(!r)return null;return applyM(m,r,days);})}));
+    totalSeries=PK.map(pk=>{const t=PT[pk];return aggMetric(m,t,t.days);});
+  }
+  document.getElementById('trMain').appendChild(lineChart({labels,series,yfmt:m.fmt,ttfmt:m.fmt,fromZero:true,h:340,area:false}));
+  // legend
+  document.getElementById('trLegend').innerHTML=FLOWS.map(f=>`<span class="li ${hiddenFlows.has(f)?'off':''}" data-f="${f}"><span class="dot" style="background:${FM[f].color}"></span>${f}</span>`).join('');
+  document.querySelectorAll('#trLegend .li').forEach(li=>li.onclick=()=>{const f=li.dataset.f;if(hiddenFlows.has(f))hiddenFlows.delete(f);else hiddenFlows.add(f);renderTrends();});
+  document.getElementById('trTotal').appendChild(lineChart({labels,series:[{name:'Total',color:'#6366f1',data:totalSeries}],area:true,yfmt:m.fmt,h:230,fromZero:true}));
+  // movers
+  document.getElementById('trMovers').innerHTML=moversList(series,labels,m);
+}
+function applyM(m,r,days){ if(m.perday)return r.sent?r.sent/days:0; return m.f(r); }
+function aggMetric(m,t,days){
+  if(m.perday)return t.sent/days;
+  if(trendMetric==='openRate')return t.openRate; if(trendMetric==='ctr')return t.ctr;
+  if(trendMetric==='ctor')return t.clicks/t.opens; if(trendMetric==='bounceRate')return t.bounceRate;
+  if(trendMetric==='sent')return t.sent; if(trendMetric==='newSubs')return t.newSubs; if(trendMetric==='completed')return t.completed;
+  return m.f(t);
+}
+function aggFlowOver(flow,pks){const t={flow,sent:0,opens:0,clicks:0,newSubs:0,completed:0,bounced:0};let any=false;pks.forEach(pk=>{const r=FP[pk][flow];if(r){any=true;t.sent+=r.sent;t.opens+=r.opens;t.clicks+=r.clicks;t.newSubs+=r.newSubs;t.completed+=r.completed;t.bounced+=r.bounced;}});return any?t:null;}
+function sumDays(pks){return pks.reduce((a,pk)=>a+PERIODS.find(p=>p.key===pk).days,0);}
+function moversList(series,labels,m){
+  const rows=series.filter(s=>!s.hidden).map(s=>{const d=s.data;const cur=d[d.length-1],prev=d[d.length-2];if(cur==null||prev==null)return null;return {name:s.name,color:s.color,cur,prev,ch:cur-prev,rel:prev?(cur-prev)/Math.abs(prev):0};}).filter(Boolean);
+  rows.sort((a,b)=>Math.abs(b.rel)-Math.abs(a.rel));
+  return '<div class="bars-h">'+rows.slice(0,6).map(r=>{const up=r.ch>=0;const inv=trendMetric==='bounceRate';const good=inv?!up:up;return `<div class="barrow"><div class="flowname"><span class="fdot" style="background:${r.color}"></span>${r.name}</div><div style="font-size:12px;color:var(--mut)">${m.fmt(r.prev)} → <b style="color:var(--ink)">${m.fmt(r.cur)}</b></div><div style="text-align:right;color:${good?'var(--good)':'var(--bad)'};font-weight:700">${up?'▲':'▼'}${Math.abs(r.rel*100).toFixed(0)}%</div></div>`;}).join('')+'</div>';
+}
+
+/* ---- FLOWS / SCORES ---- */
+let flowSort={k:'score',dir:-1};
+function renderFlows(){
+  const lastPk=PK[PK.length-1];
+  let rows=FLOWS.map(f=>{
+    const r=der(FP[lastPk][f]); const hs=healthScore(r); const agg=flowAgg(f);
+    const prevR=der(FP[PK[PK.length-2]][f]); const prevHs=healthScore(prevR);
+    const orTrend=PK.map(pk=>{const x=der(FP[pk][f]);return x&&x.sent?x.openRate:null;});
+    return {f, r, hs, agg, prevHs, orTrend, cat:FM[f].cat, color:FM[f].color};
+  });
+  const k=flowSort.k;
+  rows.sort((a,b)=>{
+    let av,bv;
+    if(k==='flow'){av=a.f;bv=b.f;return flowSort.dir*av.localeCompare(bv);}
+    if(k==='score'){av=a.hs.score??-1;bv=b.hs.score??-1;}
+    else if(k==='cat'){return flowSort.dir*a.cat.localeCompare(b.cat);}
+    else {av=a.r?metricVal(a.r,k):-1;bv=b.r?metricVal(b.r,k):-1;}
+    return flowSort.dir*((av>bv?1:av<bv?-1:0));
+  });
+  const th=(k,lab)=>`<th data-k="${k}" class="${flowSort.k===k?'sorted':''}">${lab}${flowSort.k===k?(flowSort.dir<0?' ▾':' ▴'):''}</th>`;
+  main.innerHTML=`
+  <div class="head"><div><h1>Flow Scorecards</h1><p>Composite health score (0–100) per flow for the latest period: engagement 34 · clicks 26 · completion 22 · deliverability 18. Click a row for the deep-dive.</p></div></div>
+  <div class="card" style="padding:6px 6px 2px"><table id="flowTbl"><thead><tr>
+    ${th('flow','Flow')}${th('cat','Category')}${th('score','Health')}${th('sent','Sent')}${th('openRate','Open %')}${th('ctr','CTR')}${th('ctor','CTOR')}${th('complRate','Compl %')}${th('bounceRate','Bounce %')}<th>Open-rate trend</th>
+  </tr></thead><tbody>
+  ${rows.map(x=>flowRowHtml(x)).join('')}
+  </tbody></table></div>
+  <div class="footnote">CTOR = click-to-open rate (clicks ÷ opens), the cleanest read of message relevance. Open rates above 100% on tiny trigger flows reflect repeat opens of the same email — capped at 100% inside the score so they don't distort grades.</div>`;
+  document.querySelectorAll('#flowTbl th[data-k]').forEach(t=>t.onclick=()=>{const kk=t.dataset.k;if(flowSort.k===kk)flowSort.dir*=-1;else{flowSort={k:kk,dir:kk==='flow'||kk==='cat'?1:-1};}renderFlows();});
+  document.querySelectorAll('#flowTbl tr.clk').forEach(tr=>tr.onclick=()=>openFlow(tr.dataset.f));
+  // attach sparklines
+  rows.forEach(x=>{const c=document.getElementById('sp_'+cssid(x.f));if(c)c.appendChild(spark(x.orTrend,x.color,110,32));});
+}
+function metricVal(r,k){return {sent:r.sent,openRate:r.openRate,ctr:r.ctr,ctor:r.ctor,complRate:r.complRate,bounceRate:r.bounceRate}[k];}
+function cssid(s){return s.replace(/[^a-z0-9]/gi,'_');}
+function flowRowHtml(x){
+  const {f,r,hs,color,cat}=x;
+  if(!r){return `<tr class="clk" data-f="${f}"><td class="flowname"><span class="fdot" style="background:${color}"></span>${f}</td><td class="muted">${cat}</td><td colspan="8" class="muted">no data this period</td></tr>`;}
+  const gc=gradeColor(hs.grade);
+  return `<tr class="clk" data-f="${f}">
+    <td class="flowname"><span class="fdot" style="background:${color}"></span>${f}</td>
+    <td><span class="badge" style="background:${color}22;color:${color}">${cat}</span></td>
+    <td><div class="scorewrap"><div class="mini-bar"><i style="width:${hs.score}%;background:${scoreColor(hs.score)}"></i></div><span class="grade" style="background:${gc}22;color:${gc}">${hs.score} ${hs.grade}</span></div></td>
+    <td style="text-align:right">${fmt(r.sent)}${hs.conf==='low'?' <span class="muted" title="low volume">◌</span>':''}</td>
+    <td style="text-align:right">${pct(Math.min(r.openRate,9.99),1)}</td>
+    <td style="text-align:right">${pct(r.ctr,2)}</td>
+    <td style="text-align:right">${pct(r.ctor,1)}</td>
+    <td style="text-align:right">${pct(r.complRate,1)}</td>
+    <td style="text-align:right;color:${r.bounceRate>0.015?'var(--bad)':'inherit'}">${pct(r.bounceRate,2)}</td>
+    <td><span id="sp_${cssid(f)}"></span></td>
+  </tr>`;
+}
+
+/* ---- DRAWER: flow deep dive ---- */
+function openFlow(f){
+  const drawer=document.getElementById('drawer'),bg=document.getElementById('drawerbg');
+  const lastPk=PK[PK.length-1]; const r=der(FP[lastPk][f]); const hs=healthScore(r); const agg=flowAgg(f);
+  const orSeries=PK.map(pk=>{const x=der(FP[pk][f]);return x&&x.sent?Math.min(x.openRate,2):null;});
+  const sentSeries=PK.map(pk=>{const x=FP[pk][f];const days=PERIODS.find(p=>p.key===pk).days;return x?x.sent/days:null;});
+  const ctrSeries=PK.map(pk=>{const x=der(FP[pk][f]);return x&&x.sent?x.ctr:null;});
+  const subSeries=PK.map(pk=>{const x=FP[pk][f];return x?x.newSubs:null;});
+  const notes=PK.map(pk=>({p:PERIODS.find(z=>z.key===pk).label, n:FP[pk][f]?.notes})).filter(x=>x.n);
+  const cat=FM[f].cat,color=FM[f].color;
+  // volatility
+  const ors=orSeries.filter(v=>v!=null); const mean=ors.reduce((a,b)=>a+b,0)/ors.length;
+  const sd=Math.sqrt(ors.reduce((a,b)=>a+(b-mean)**2,0)/ors.length);
+  drawer.innerHTML=`<button class="x" onclick="closeDrawer()">✕</button>
+    <div style="display:flex;align-items:center;gap:11px"><span class="fdot" style="width:14px;height:14px;background:${color}"></span><h2 style="margin:0;font-size:20px">${f}</h2></div>
+    <div style="color:var(--mut);font-size:12.5px;margin-top:4px"><span class="badge" style="background:${color}22;color:${color}">${cat}</span> · active in ${agg.periodsActive}/${PK.length} periods</div>
+    <div class="gaugewrap" style="margin-top:18px">${''}<span id="dwGauge"></span>
+      <div><div class="bigscore" style="color:${scoreColor(hs.score)}">${hs.score??'—'}<span style="font-size:18px;color:var(--mut)"> / 100 · ${hs.grade}</span></div>
+      <div style="font-size:12px;color:var(--mut);margin-top:4px">Latest period · ${hs.conf} confidence (${fmt(r?r.sent:0)} sends)</div></div></div>
+    ${hs.parts?scoreBreakdown(hs.parts):''}
+    <div class="statgrid">
+      <div class="s"><div class="l">Sent (all)</div><div class="v">${fmt(agg.sent)}</div></div>
+      <div class="s"><div class="l">Avg open</div><div class="v">${pct(agg.openRate,1)}</div></div>
+      <div class="s"><div class="l">Avg CTR</div><div class="v">${pct(agg.ctr,2)}</div></div>
+      <div class="s"><div class="l">New subs</div><div class="v">${fmt(agg.newSubs)}</div></div>
+      <div class="s"><div class="l">Completions</div><div class="v">${fmt(agg.completed)}</div></div>
+      <div class="s"><div class="l">Volatility σ</div><div class="v">${(sd*100).toFixed(0)}<span style="font-size:12px;color:var(--mut)">pp</span></div></div>
+    </div>
+    <div class="panel-h"><h3 style="font-size:14px">Open rate trajectory</h3></div><div id="dwOr"></div>
+    <div class="panel-h" style="margin-top:14px"><h3 style="font-size:14px">Sent / day</h3></div><div id="dwSent"></div>
+    <div class="panel-h" style="margin-top:14px"><h3 style="font-size:14px">Analyst notes timeline</h3></div>
+    ${notes.map(x=>`<div class="note"><b style="color:var(--ink)">${x.p}:</b> ${x.n}</div>`).join('')||'<p class="muted">No notes recorded.</p>'}
+  `;
+  document.getElementById('dwGauge').appendChild(gauge(hs.score,120));
+  document.getElementById('dwOr').appendChild(lineChart({labels:PERIODS.map(p=>p.label),series:[{name:'Open rate',color,data:orSeries}],area:true,yfmt:v=>pct(v,0),h:170,w:500}));
+  document.getElementById('dwSent').appendChild(lineChart({labels:PERIODS.map(p=>p.label),series:[{name:'Sent/day',color:'#22d3ee',data:sentSeries}],area:true,yfmt:v=>fmt(v,0),h:150,w:500}));
+  bg.classList.add('on');drawer.classList.add('on');
+}
+function scoreBreakdown(p){
+  const items=[['Engagement',p.eng,34,'#22d3ee'],['Clicks',p.ctr,26,'#a855f7'],['Completion',p.compl,22,'#34d399'],['Deliverability',p.deliv,18,'#fbbf24']];
+  return '<div style="margin-top:6px">'+items.map(([l,v,w,c])=>`<div class="barrow" style="grid-template-columns:110px 1fr 60px"><div style="font-size:12px;color:var(--mut)">${l}</div><div class="mini-bar"><i style="width:${(v*100).toFixed(0)}%;background:${c}"></i></div><div style="text-align:right;font-size:12px">${(v*w).toFixed(0)}/${w}</div></div>`).join('')+'</div>';
+}
+function closeDrawer(){document.getElementById('drawer').classList.remove('on');document.getElementById('drawerbg').classList.remove('on');}
+document.getElementById('drawerbg').onclick=closeDrawer;
+
+/* ---- GAP ANALYSIS ---- */
+function insights(){
+  const out=[]; const lastPk=PK[PK.length-1],prevPk=PK[PK.length-2];
+  // 1. biggest open-rate mover among meaningful-volume flows
+  let best=null;
+  FLOWS.forEach(f=>{const c=der(FP[lastPk][f]),p=der(FP[prevPk][f]);if(c&&p&&c.sent>=50&&p.sent>=50){const ch=c.openRate-p.openRate;if(!best||Math.abs(ch)>Math.abs(best.ch))best={f,ch,c,p};}});
+  if(best){const up=best.ch>0;out.push({tag:up?'Momentum':'Watch',tagcls:up?'good':'warn',icon:up?'📈':'📉',bg:up?'rgba(52,211,153,.15)':'rgba(251,191,36,.15)',
+    title:`${best.f} open rate ${up?'climbed':'slipped'} ${Math.abs(best.ch*100).toFixed(1)}pp`,
+    body:`${pct(best.p.openRate,1)} → ${pct(best.c.openRate,1)} on ${fmt(best.c.sent)} sends in the latest period.`});}
+  // 2. bounce flags
+  const bflags=[];FLOWS.forEach(f=>{const c=der(FP[lastPk][f]);if(c&&c.bounceRate>0.012&&c.bounced>=3)bflags.push({f,c});});
+  if(bflags.length){const w=bflags.sort((a,b)=>b.c.bounceRate-a.c.bounceRate)[0];out.push({tag:'Deliverability',tagcls:'crit',icon:'⚠️',bg:'rgba(248,113,113,.15)',
+    title:`${w.f} bounce rate at ${pct(w.c.bounceRate,2)}`,body:`${fmt(w.c.bounced)} bounces on ${fmt(w.c.sent)} sends. ${bflags.length>1?(bflags.length-1)+' other flow(s) also above the 1.2% guideline. ':''}Concentrated in the midweek broadcast batch.`});}
+  // 3. top performer
+  const ranked=FLOWS.map(f=>({f,hs:healthScore(der(FP[lastPk][f])),r:der(FP[lastPk][f])})).filter(x=>x.hs.score!=null&&x.r.sent>=50).sort((a,b)=>b.hs.score-a.hs.score);
+  if(ranked[0])out.push({tag:'Top performer',tagcls:'good',icon:'🏆',bg:'rgba(52,211,153,.15)',title:`${ranked[0].f} leads at ${ranked[0].hs.score}/100 (${ranked[0].hs.grade})`,body:`Open ${pct(ranked[0].r.openRate,1)}, CTR ${pct(ranked[0].r.ctr,2)}, ${fmt(ranked[0].r.completed)} completions. Strongest steady-volume flow.`});
+  // 4. zero-volume / not launched
+  const dead=FLOWS.filter(f=>{const c=FP[lastPk][f];return c&&c.sent===0;});
+  if(dead.length)out.push({tag:'Gap',tagcls:'info',icon:'🚧',bg:'rgba(34,211,238,.13)',title:`${dead.join(', ')} not sending`,body:`Zero sends in the latest period — still pre-launch in practice. Activate or archive to keep the tracker clean.`});
+  // 5. low-volume re-engage
+  FLOWS.forEach(f=>{if(FM[f].cat==='Re-engage'){const c=der(FP[lastPk][f]);if(c&&c.sent>0&&c.sent<30)out.push({tag:'Thin volume',tagcls:'warn',icon:'🔎',bg:'rgba(251,191,36,.15)',title:`${f} running thin (${fmt(c.sent)} sends)`,body:`Re-engagement flow firing at low volume — scores carry low statistical confidence. Confirm trigger conditions are catching the right segment.`});}});
+  // 6. volatility leaders
+  let vol=null;FLOWS.forEach(f=>{const ors=PK.map(pk=>{const x=der(FP[pk][f]);return x&&x.sent>=30?Math.min(x.openRate,2):null;}).filter(v=>v!=null);if(ors.length>=3){const m=ors.reduce((a,b)=>a+b,0)/ors.length;const sd=Math.sqrt(ors.reduce((a,b)=>a+(b-m)**2,0)/ors.length);if(!vol||sd>vol.sd)vol={f,sd};}});
+  if(vol&&vol.sd>0.12)out.push({tag:'Volatility',tagcls:'warn',icon:'🎢',bg:'rgba(251,191,36,.15)',title:`${vol.f} open rate is swingy (±${(vol.sd*100).toFixed(0)}pp)`,body:`High period-to-period variance. Worth stabilizing send timing or segment to make engagement predictable.`});
+  // 7. completion engine
+  const compLead=FLOWS.map(f=>({f,c:der(FP[lastPk][f])})).filter(x=>x.c&&x.c.completed>0).sort((a,b)=>b.c.completed-a.c.completed)[0];
+  if(compLead)out.push({tag:'Conversion',tagcls:'good',icon:'✅',bg:'rgba(52,211,153,.15)',title:`${compLead.f} drives completions`,body:`${fmt(compLead.c.completed)} completions (${pct(compLead.c.complRate,1)} of its sends) — the portfolio's conversion engine this period.`});
+  return out;
+}
+function renderGaps(){
+  const ins=insights();
+  const lastPk=PK[PK.length-1];
+  // build a risk matrix: each flow scored on score + trend direction
+  const matrix=FLOWS.map(f=>{
+    const c=der(FP[lastPk][f]);const p=der(FP[PK[PK.length-2]][f]);const hs=healthScore(c);
+    const trend=(c&&p&&c.sent&&p.sent)?(c.openRate-p.openRate):null;
+    return {f,c,hs,trend,color:FM[f].color};
+  });
+  const crit=ins.filter(i=>i.tagcls==='crit'),warn=ins.filter(i=>i.tagcls==='warn'),good=ins.filter(i=>i.tagcls==='good'),info=ins.filter(i=>i.tagcls==='info');
+  main.innerHTML=`
+  <div class="head"><div><h1>Gap & Anomaly Analysis</h1><p>Auto-detected issues, risks and bright spots from the latest period against trend.</p></div></div>
+  <div class="row r-3">
+    <div class="card"><div class="panel-h"><h3 style="color:var(--bad)">⚠ Needs attention</h3><span class="chip">${crit.length+warn.length}</span></div>
+      ${[...crit,...warn].map(insCard).join('')||'<p class="muted">Nothing flagged. Clean run.</p>'}</div>
+    <div class="card"><div class="panel-h"><h3 style="color:var(--acc2)">Gaps & coverage</h3><span class="chip">${info.length}</span></div>
+      ${info.map(insCard).join('')||'<p class="muted">Full coverage.</p>'}</div>
+    <div class="card"><div class="panel-h"><h3 style="color:var(--good)">Bright spots</h3><span class="chip">${good.length}</span></div>
+      ${good.map(insCard).join('')||'<p class="muted">—</p>'}</div>
+  </div>
+  <div class="row r-2">
+    <div class="card"><div class="panel-h"><h3>Risk matrix</h3><span class="hint">health score × open-rate momentum · bubble = send volume</span></div><div id="gapMatrix"></div>
+    <div class="legend"><span class="li"><span class="dot" style="background:#34d399"></span>healthy & rising</span><span class="li"><span class="dot" style="background:#f87171"></span>weak & falling</span></div></div>
+    <div class="card"><div class="panel-h"><h3>Deliverability watch</h3><span class="hint">bounce rate by flow, latest period</span></div><div id="gapBounce"></div></div>
+  </div>`;
+  document.getElementById('gapMatrix').appendChild(riskMatrix(matrix));
+  // bounce bars
+  const br=matrix.filter(m=>m.c&&m.c.sent>0).map(m=>({f:m.f,v:m.c.bounceRate,color:m.color})).sort((a,b)=>b.v-a.v);
+  document.getElementById('gapBounce').innerHTML='<div class="bars-h">'+br.map(x=>`<div class="barrow"><div class="flowname"><span class="fdot" style="background:${x.color}"></span>${x.f}</div><div class="mini-bar"><i style="width:${clamp(x.v/0.02*100,2,100)}%;background:${x.v>0.015?'#f87171':x.v>0.008?'#fbbf24':'#34d399'}"></i></div><div style="text-align:right;color:${x.v>0.015?'var(--bad)':'inherit'}">${pct(x.v,2)}</div></div>`).join('')+'</div><div class="footnote">Guideline: keep bounce under ~1.2%. Broadcast batches naturally carry the most bounces because they hit the largest, least-recently-validated list.</div>';
+}
+function insCard(i){return `<div class="insight"><div class="ico" style="background:${i.bg}">${i.icon}</div><div><div class="tag ${i.tagcls}">${i.tag}</div><h4>${i.title}</h4><p>${i.body}</p></div></div>`;}
+function riskMatrix(matrix){
+  const w=560,h=320,pad={l:54,r:20,t:18,b:42};const iw=w-pad.l-pad.r,ih=h-pad.t-pad.b;
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,width:'100%',height:h});
+  const pts=matrix.filter(m=>m.hs.score!=null&&m.trend!=null);
+  const maxSent=Math.max(...pts.map(m=>m.c.sent),1);
+  const X=s=>pad.l+iw*clamp(s,0,100)/100; // health 0-100
+  const tr=pts.map(m=>m.trend);const tmax=Math.max(0.15,...tr.map(Math.abs));
+  const Y=t=>pad.t+ih*(1-(t+tmax)/(2*tmax));
+  // quadrant shading
+  svg.appendChild(el('rect',{x:pad.l+iw/2,y:pad.t,width:iw/2,height:ih/2,fill:'rgba(52,211,153,.06)'}));
+  svg.appendChild(el('rect',{x:pad.l,y:pad.t+ih/2,width:iw/2,height:ih/2,fill:'rgba(248,113,113,.06)'}));
+  svg.appendChild(el('line',{x1:pad.l+iw/2,x2:pad.l+iw/2,y1:pad.t,y2:pad.t+ih,class:'gl'}));
+  svg.appendChild(el('line',{x1:pad.l,x2:pad.l+iw,y1:pad.t+ih/2,y2:pad.t+ih/2,class:'gl'}));
+  const ax1=el('text',{x:pad.l+iw,y:h-14,class:'axt','text-anchor':'end'});ax1.textContent='Health →';svg.appendChild(ax1);
+  const ax2=el('text',{x:pad.l-44,y:pad.t+10,class:'axt'});ax2.textContent='▲ rising';svg.appendChild(ax2);
+  const ax3=el('text',{x:pad.l-44,y:pad.t+ih,class:'axt'});ax3.textContent='▼ falling';svg.appendChild(ax3);
+  pts.forEach(m=>{const x=X(m.hs.score),y=Y(m.trend);const r=6+18*Math.sqrt(m.c.sent/maxSent);
+    const good=m.hs.score>=62&&m.trend>=0,bad=m.hs.score<62&&m.trend<0;
+    const c=el('circle',{cx:x,cy:y,r,fill:m.color+'cc',stroke:good?'#34d399':bad?'#f87171':'#26305c','stroke-width':good||bad?2:1.5,class:'dotpt'});
+    c.addEventListener('mousemove',e=>showTip(`<div class="tt">${m.f}</div><div class="tr">Health<b>${m.hs.score} (${m.hs.grade})</b></div><div class="tr">Open Δ<b>${(m.trend*100).toFixed(1)}pp</b></div><div class="tr">Sent<b>${fmt(m.c.sent)}</b></div>`,e.clientX,e.clientY));
+    c.addEventListener('mouseleave',hideTip);svg.appendChild(c);
+    if(r>14){const t=el('text',{x,y:y+3,'text-anchor':'middle','font-size':9,fill:'#fff','font-weight':700});t.textContent=m.f.split(' ')[0].slice(0,4);svg.appendChild(t);}
+  });
+  return svg;
+}
+
+/* ---- DAILY PULSE ---- */
+let dailyMetric='sent';
+function renderDaily(){
+  const metrics={sent:'Sent',opens:'Opens',clicks:'Clicks',newSubs:'New Subs',completed:'Completed',bounced:'Bounced'};
+  main.innerHTML=`
+  <div class="head"><div><h1>Daily Pulse · June 1–6</h1><p>Day-by-day detail from the daily log. The Wed Jun 3 broadcast spike is the story of the week.</p></div>
+  <div class="controls"><select class="sel" id="dmSel">${Object.entries(metrics).map(([k,v])=>`<option value="${k}" ${k===dailyMetric?'selected':''}>${v}</option>`).join('')}</select></div></div>
+  <div class="row r-2">
+    <div class="card"><div class="panel-h"><h3>${metrics[dailyMetric]} by flow & day</h3><span class="hint">stacked</span></div><div id="dlStack"></div>
+      <div class="legend" id="dlLeg"></div></div>
+    <div class="card"><div class="panel-h"><h3>Engagement heatmap</h3><span class="hint">open rate · green = high</span></div><div id="dlHeat"></div></div>
+  </div>
+  <div class="row r-3">
+    <div class="card"><div class="panel-h"><h3>Daily open rate</h3></div><div id="dlOr"></div></div>
+    <div class="card"><div class="panel-h"><h3>Daily new subs</h3></div><div id="dlSubs"></div></div>
+    <div class="card"><div class="panel-h"><h3>Daily completions</h3></div><div id="dlComp"></div></div>
+  </div>
+  <div class="card"><div class="panel-h"><h3>Day breakdown</h3></div>
+    <table><thead><tr><th>Day</th><th>Sent</th><th>Opens</th><th>Open %</th><th>Clicks</th><th>CTR</th><th>New subs</th><th>Completed</th><th>Bounced</th></tr></thead>
+    <tbody>${DAYS.map(d=>{const t=dayTotals(d);return `<tr><td>${t.day}</td><td style="text-align:right">${fmt(t.sent)}</td><td style="text-align:right">${fmt(t.opens)}</td><td style="text-align:right">${pct(t.openRate,1)}</td><td style="text-align:right">${fmt(t.clicks)}</td><td style="text-align:right">${pct(t.ctr,2)}</td><td style="text-align:right">${fmt(t.newSubs)}</td><td style="text-align:right">${fmt(t.completed)}</td><td style="text-align:right;color:${t.bounced>5?'var(--bad)':'inherit'}">${fmt(t.bounced)}</td></tr>`;}).join('')}</tbody></table></div>`;
+  // stacked
+  const flowsInDaily=[...new Set(D.daily.map(r=>r.flow))];
+  const series=flowsInDaily.map(f=>({name:f,color:FM[f]?.color||'#888',data:DAYS.map(d=>{const r=D.daily.find(x=>x.date===d&&x.flow===f);return r?r[dailyMetric]:0;})}));
+  document.getElementById('dlStack').appendChild(barChart({labels:DAYS.map(d=>d.slice(5)),series,stacked:true,yfmt:v=>fmt(v),h:300}));
+  document.getElementById('dlLeg').innerHTML=flowsInDaily.map(f=>`<span class="li"><span class="dot" style="background:${FM[f]?.color}"></span>${f}</span>`).join('');
+  document.getElementById('dlHeat').appendChild(heatmap(flowsInDaily));
+  document.getElementById('dlOr').appendChild(lineChart({labels:DAYS.map(d=>d.slice(5)),series:[{name:'Open rate',color:'#22d3ee',data:DAYS.map(d=>dayTotals(d).openRate)}],area:true,yfmt:v=>pct(v,0),h:170}));
+  document.getElementById('dlSubs').appendChild(lineChart({labels:DAYS.map(d=>d.slice(5)),series:[{name:'New subs',color:'#34d399',data:DAYS.map(d=>dayTotals(d).newSubs)}],area:true,yfmt:v=>fmt(v),h:170}));
+  document.getElementById('dlComp').appendChild(lineChart({labels:DAYS.map(d=>d.slice(5)),series:[{name:'Completed',color:'#a855f7',data:DAYS.map(d=>dayTotals(d).completed)}],area:true,yfmt:v=>fmt(v),h:170}));
+  document.getElementById('dmSel').onchange=e=>{dailyMetric=e.target.value;renderDaily();};
+}
+function heatmap(flows){
+  const cw=66,ch=34,lw=132,th=24;const w=lw+cw*DAYS.length+10,h=th+ch*flows.length+6;
+  const svg=el('svg',{viewBox:`0 0 ${w} ${h}`,width:'100%',height:h});
+  DAYS.forEach((d,i)=>{const t=el('text',{x:lw+cw*i+cw/2,y:16,class:'axt','text-anchor':'middle'});t.textContent=d.slice(5);svg.appendChild(t);});
+  flows.forEach((f,r)=>{
+    const lab=el('text',{x:lw-8,y:th+ch*r+ch/2+4,class:'axt','text-anchor':'end'});lab.textContent=f.length>16?f.slice(0,15)+'…':f;svg.appendChild(lab);
+    DAYS.forEach((d,c)=>{const row=D.daily.find(x=>x.date===d&&x.flow===f);
+      const or=row&&row.sent?clamp(row.opens/row.sent,0,1.2):null;
+      const col=or==null?'#141b38':heatColor(or);
+      const cell=el('rect',{x:lw+cw*c+2,y:th+ch*r+2,width:cw-4,height:ch-4,rx:5,fill:col,class:'hm-cell'});
+      if(row){cell.addEventListener('mousemove',e=>showTip(`<div class="tt">${f} · ${d.slice(5)}</div><div class="tr">Sent<b>${fmt(row.sent)}</b></div><div class="tr">Opens<b>${fmt(row.opens)}</b></div><div class="tr">Open rate<b>${row.sent?pct(row.opens/row.sent,0):'—'}</b></div>`,e.clientX,e.clientY));cell.addEventListener('mouseleave',hideTip);}
+      svg.appendChild(cell);
+      if(row&&row.sent>0){const tv=el('text',{x:lw+cw*c+cw/2,y:th+ch*r+ch/2+3,'text-anchor':'middle','font-size':9.5,fill:or>0.55?'#06281c':'#cdd6f4','font-weight':600});tv.textContent=row.sent?Math.round(row.opens/row.sent*100):'';svg.appendChild(tv);}
+    });
+  });
+  return svg;
+}
+function heatColor(v){ // 0..1.2 -> red to green
+  const t=clamp(v/0.9,0,1);
+  const stops=[[248,113,113],[251,191,36],[52,211,153]];
+  let c;if(t<0.5){const k=t/0.5;c=mix(stops[0],stops[1],k);}else{const k=(t-0.5)/0.5;c=mix(stops[1],stops[2],k);}
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function mix(a,b,k){return a.map((x,i)=>Math.round(x+(b[i]-x)*k));}
+
+/* ---- DATA EXPLORER ---- */
+let dataPk=PK[PK.length-1];
+function renderData(){
+  main.innerHTML=`
+  <div class="head"><div><h1>Data Explorer</h1><p>Every figure behind the dashboard, straight from the tracker. Switch period to inspect.</p></div>
+  <div class="controls"><select class="sel" id="dxSel">${PK.map(pk=>`<option value="${pk}" ${pk===dataPk?'selected':''}>${PERIODS.find(p=>p.key===pk).full}</option>`).join('')}</select></div></div>
+  <div class="card" style="padding:6px 6px 2px"><table><thead><tr><th>Flow</th><th>Sent</th><th>Opens</th><th>Clicks</th><th>New Subs</th><th>Completed</th><th>Bounced</th><th>Open %</th><th>CTR</th><th>Notes</th></tr></thead>
+  <tbody>${FLOWS.map(f=>{const r=FP[dataPk][f];if(!r)return '';const d=der(r);return `<tr><td class="flowname"><span class="fdot" style="background:${FM[f].color}"></span>${f}</td><td style="text-align:right">${fmt(r.sent)}</td><td style="text-align:right">${fmt(r.opens)}</td><td style="text-align:right">${fmt(r.clicks)}</td><td style="text-align:right">${fmt(r.newSubs)}</td><td style="text-align:right">${fmt(r.completed)}</td><td style="text-align:right">${fmt(r.bounced)}</td><td style="text-align:right">${pct(d.openRate,1)}</td><td style="text-align:right">${pct(d.ctr,2)}</td><td style="max-width:340px;white-space:normal;color:var(--mut);font-size:12px">${r.notes||''}</td></tr>`;}).join('')}
+  <tr style="font-weight:700">${(()=>{const t=PT[dataPk];return `<td>TOTAL · ${t.days} days</td><td style="text-align:right">${fmt(t.sent)}</td><td style="text-align:right">${fmt(t.opens)}</td><td style="text-align:right">${fmt(t.clicks)}</td><td style="text-align:right">${fmt(t.newSubs)}</td><td style="text-align:right">${fmt(t.completed)}</td><td style="text-align:right">${fmt(t.bounced)}</td><td style="text-align:right">${pct(t.openRate,1)}</td><td style="text-align:right">${pct(t.ctr,2)}</td><td></td>`;})()}</tr>
+  </tbody></table></div>
+  <div class="row r-2b">
+    <div class="card"><div class="panel-h"><h3>Period totals · all 7 periods</h3></div>
+    <table><thead><tr><th>Period</th><th>Days</th><th>Sent</th><th>Sent/day</th><th>Open %</th><th>CTR</th><th>New subs</th><th>Bounce %</th></tr></thead>
+    <tbody>${PK.map(pk=>{const t=PT[pk];return `<tr><td>${PERIODS.find(p=>p.key===pk).label}</td><td style="text-align:right">${t.days}</td><td style="text-align:right">${fmt(t.sent)}</td><td style="text-align:right">${fmt(t.sentDay)}</td><td style="text-align:right">${pct(t.openRate,1)}</td><td style="text-align:right">${pct(t.ctr,2)}</td><td style="text-align:right">${fmt(t.newSubs)}</td><td style="text-align:right">${pct(t.bounceRate,2)}</td></tr>`;}).join('')}</tbody></table></div>
+    <div class="card"><div class="panel-h"><h3>Monthly rollup</h3></div>
+    <table><thead><tr><th>Month</th><th>Days</th><th>Sent</th><th>Sent/day</th><th>Open %</th><th>CTR</th><th>New subs</th><th>Bounce %</th></tr></thead>
+    <tbody>${MONTHS.map(m=>{const t=monthTotals(m);return `<tr><td>${monthLabel[m]}</td><td style="text-align:right">${t.days}</td><td style="text-align:right">${fmt(t.sent)}</td><td style="text-align:right">${fmt(t.sentDay)}</td><td style="text-align:right">${pct(t.openRate,1)}</td><td style="text-align:right">${pct(t.ctr,2)}</td><td style="text-align:right">${fmt(t.newSubs)}</td><td style="text-align:right">${pct(t.bounceRate,2)}</td></tr>`;}).join('')}</tbody></table>
+    <div class="footnote">Months group periods by start date. June reflects only Jun 1–6 so its totals are partial.</div></div>
+  </div>`;
+  document.getElementById('dxSel').onchange=e=>{dataPk=e.target.value;renderData();};
+}
+
+/* ============================ GRANULARITY SEG ============================ */
+function granSeg(){
+  return `<div class="seg" id="granSeg">
+    <button data-g="day" class="${gran==='day'?'on':''}">Day</button>
+    <button data-g="week" class="${gran==='week'?'on':''}">Week</button>
+    <button data-g="month" class="${gran==='month'?'on':''}">Month</button>
+  </div>`;
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('#granSeg button');if(g){gran=g.dataset.g;render();}
+});
+
+/* ============================ NAV ============================ */
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;hiddenFlows=new Set();render();});
+document.addEventListener('mousemove',e=>{if(tip.style.opacity==='1')moveTip(e.clientX,e.clientY);});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+render();
+</script>
+</body>
+</html>
